@@ -1,0 +1,46 @@
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: database
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: ${DB_USERNAME:-app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-apppass}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./db-init:/docker-entrypoint-initdb.d
+    networks:
+      - db_network
+
+  webapp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: tomcat
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/postgres
+      DB_USERNAME: ${DB_USERNAME:-app}
+      DB_PASSWORD: ${DB_PASSWORD:-apppass}
+      DB_DRIVER: ${DB_DRIVER:-org.postgresql.Driver}
+      CLOUD_NAME: ${CLOUD_NAME}
+      API_KEY: ${API_KEY}
+      API_SECRET: ${API_SECRET}
+    depends_on:
+      - postgres
+    networks:
+      - db_network
+      - app_network
+
+networks:
+  db_network:
+    driver: bridge
+  app_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
